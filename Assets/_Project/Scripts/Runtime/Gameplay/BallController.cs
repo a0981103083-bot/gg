@@ -5,23 +5,42 @@ using UnityEngine.InputSystem;
 namespace _Project.Scripts.Runtime.Gameplay
 {
     [RequireComponent(typeof(Rigidbody))]
+    [RequireComponent(typeof(AudioSource))]
     public class BallController : MonoBehaviour
     {
+        [Header("Movement")]
         [SerializeField] private float moveForce = 10f;
+
+        [Header("UI")]
         [SerializeField] private TextMeshProUGUI scoreText;
         [SerializeField] private TextMeshProUGUI winText;
         [SerializeField] private int targetScore = 4;
 
+        [Header("Audio (Ball)")]
+        [SerializeField] private AudioSource ballAudioSource;
+        [SerializeField] private AudioClip collectClip;
+        [SerializeField] private AudioClip yellowCubeClip;
+
         private Rigidbody _rb;
         private Vector2 _moveInput;
-        private int score = 0;
-
-        // 移除原本不合法的建構子，Unity 元件應透過 Inspector 或 Awake 初始化
+        private int _score;
+        
 
         private void Awake()
         {
             _rb = GetComponent<Rigidbody>();
-            if (winText != null) winText.text = "";
+
+            // 優先使用 Inspector 指定的 AudioSource，沒有則自動抓球身上的 AudioSource
+            if (ballAudioSource == null)
+            {
+                ballAudioSource = GetComponent<AudioSource>();
+            }
+
+            if (winText != null)
+            {
+                winText.text = string.Empty;
+            }
+
             UpdateScoreText();
         }
 
@@ -33,7 +52,7 @@ namespace _Project.Scripts.Runtime.Gameplay
                 _moveInput = Vector2.zero;
                 return;
             }
-            
+
             var horizontal = 0f;
             var vertical = 0f;
 
@@ -47,36 +66,66 @@ namespace _Project.Scripts.Runtime.Gameplay
 
         private void FixedUpdate()
         {
-            // 修正：補上遺漏的乘號 *
             var force = new Vector3(_moveInput.x, 0f, _moveInput.y) * moveForce;
             _rb.AddForce(force, ForceMode.Force);
         }
 
-        // 當球碰到設定為 Trigger 的收集物時觸發
         private void OnTriggerEnter(Collider other)
         {
-            if (other.CompareTag("PickUp")) // 確保你的收集物物件 Tag 是 "Pickup"
+            if (other.CompareTag("PickUp"))
             {
-                other.gameObject.SetActive(false); // 隱藏收集物
-                score++;                           // 分數加 1
-                UpdateScoreText();                 // 更新畫面上的分數
+                bool isYellow = IsYellowObject(other.gameObject);
+
+                other.gameObject.SetActive(false);
+                _score++;
+                ballAudioSource.PlayOneShot(collectClip);
+
+                if (isYellow && yellowCubeClip != null)
+                {
+                    PlayBallSound(yellowCubeClip);
+                }
+                else
+                {
+                    PlayBallSound(collectClip);
+                }
+
+                UpdateScoreText();
             }
         }
 
-        // 更新分數文字與勝利提示
+        private bool IsYellowObject(GameObject obj)
+        {
+            var renderer = obj.GetComponentInChildren<Renderer>();
+            if (renderer == null || renderer.sharedMaterial == null)
+            {
+                return false;
+            }
+
+            var mat = renderer.sharedMaterial;
+            Color c = mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : mat.color;
+
+            return c.r > 0.65f && c.g > 0.65f && c.b < 0.35f;
+        }
+
+        private void PlayBallSound(AudioClip clip)
+        {
+            if (ballAudioSource != null && clip != null)
+            {
+                ballAudioSource.PlayOneShot(clip);
+            }
+        }
+
         private void UpdateScoreText()
         {
             if (scoreText != null)
             {
-                scoreText.text = "Score: " + score;
+                scoreText.text = "Score: " + _score;
             }
-
-            if (score >= targetScore)
+        
+        
+            if (_score >= targetScore && winText != null)
             {
-                if (winText != null)
-                {
-                    winText.text = "You Win!";
-                }
+                winText.text = "You Win!";
             }
         }
     }
