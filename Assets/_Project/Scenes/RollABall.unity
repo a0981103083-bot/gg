@@ -708,7 +708,7 @@ GameObject:
   - component: {fileID: 449001628}
   - component: {fileID: 449001627}
   m_Layer: 0
-  m_Name: Cube (9)
+  m_Name: YellowCube
   m_TagString: PickUp
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1049,6 +1049,7 @@ GameObject:
   - component: {fileID: 844840786}
   - component: {fileID: 844840785}
   - component: {fileID: 844840790}
+  - component: {fileID: 844840791}
   m_Layer: 0
   m_Name: ball
   m_TagString: Player
@@ -1192,6 +1193,106 @@ MonoBehaviour:
   scoreText: {fileID: 1885990485}
   winText: {fileID: 1633012614}
   targetScore: 6
+  ballAudioSource: {fileID: 844840791}
+  collectClip: {fileID: 8300000, guid: bc2aef1e6ca712849a0b3c0400feb2a9, type: 3}
+  yellowCubeClip: {fileID: 8300000, guid: 8ca70b1604eaf544781174d187dc3697, type: 3}
+--- !u!82 &844840791
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 844840784}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: bc2aef1e6ca712849a0b3c0400feb2a9, type: 3}
+  m_PlayOnAwake: 1
+  m_Volume: 0.8
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 129
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &940320904
 GameObject:
   m_ObjectHideFlags: 0
@@ -1206,7 +1307,7 @@ GameObject:
   - component: {fileID: 940320906}
   - component: {fileID: 940320905}
   m_Layer: 0
-  m_Name: Cube (5)
+  m_Name: YellowCube
   m_TagString: PickUp
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1501,7 +1602,7 @@ GameObject:
   - component: {fileID: 990429341}
   - component: {fileID: 990429340}
   m_Layer: 0
-  m_Name: Cube (6)
+  m_Name: YellowCube
   m_TagString: PickUp
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1751,7 +1852,7 @@ GameObject:
   - component: {fileID: 1120637388}
   - component: {fileID: 1120637387}
   m_Layer: 0
-  m_Name: Cube (7)
+  m_Name: YellowCube
   m_TagString: PickUp
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2150,7 +2251,7 @@ GameObject:
   - component: {fileID: 1981611707}
   - component: {fileID: 1981611706}
   m_Layer: 0
-  m_Name: Cube (8)
+  m_Name: YellowCube
   m_TagString: PickUp
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2275,7 +2376,7 @@ GameObject:
   - component: {fileID: 2018271420}
   - component: {fileID: 2018271424}
   m_Layer: 0
-  m_Name: Cube (4)
+  m_Name: YellowCube
   m_TagString: PickUp
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
