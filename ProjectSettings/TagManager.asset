@@ -5,6 +5,7 @@ TagManager:
   serializedVersion: 3
   tags:
   - PickUp
+  - Player
   layers:
   - Default
   - TransparentFX

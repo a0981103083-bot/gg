@@ -9,7 +9,11 @@ namespace _Project.Scripts.Runtime.Gameplay
     public class BallController : MonoBehaviour
     {
         [Header("Movement")]
-        [SerializeField] private float moveForce = 10f;
+        [SerializeField] private float moveForce = 25f;
+        [Tooltip("當輸入方向與目前移動方向相反時，額外增強的推力倍率，讓轉向更靈敏")]
+        [SerializeField] private float turnAssist = 1.5f;
+        [Tooltip("放開按鍵時的額外減速倍率，讓停下更順暢")]
+        [SerializeField] private float stopDamping = 2f;
 
         [Header("UI")]
         [SerializeField] private TextMeshProUGUI scoreText;
@@ -20,17 +24,18 @@ namespace _Project.Scripts.Runtime.Gameplay
         [SerializeField] private AudioSource ballAudioSource;
         [SerializeField] private AudioClip collectClip;
         [SerializeField] private AudioClip yellowCubeClip;
+        [Tooltip("勝利時播放的音效（Assets/_Project/Audio/WinJingle.wav）")]
+        [SerializeField] private AudioClip winClip;
 
         private Rigidbody _rb;
         private Vector2 _moveInput;
         private int _score;
-        
+        private bool _hasWon;
 
         private void Awake()
         {
             _rb = GetComponent<Rigidbody>();
 
-            // 優先使用 Inspector 指定的 AudioSource，沒有則自動抓球身上的 AudioSource
             if (ballAudioSource == null)
             {
                 ballAudioSource = GetComponent<AudioSource>();
@@ -41,11 +46,17 @@ namespace _Project.Scripts.Runtime.Gameplay
                 winText.text = string.Empty;
             }
 
-            UpdateScoreText();
+            UpdateScoreUI();
         }
 
         private void Update()
         {
+            if (_hasWon)
+            {
+                _moveInput = Vector2.zero;
+                return;
+            }
+
             var keyboard = Keyboard.current;
             if (keyboard == null)
             {
@@ -56,55 +67,123 @@ namespace _Project.Scripts.Runtime.Gameplay
             var horizontal = 0f;
             var vertical = 0f;
 
-            if (keyboard.aKey.isPressed) horizontal -= 1f;
-            if (keyboard.dKey.isPressed) horizontal += 1f;
-            if (keyboard.sKey.isPressed) vertical -= 1f;
-            if (keyboard.wKey.isPressed) vertical += 1f;
+            if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) horizontal -= 1f;
+            if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) horizontal += 1f;
+            if (keyboard.sKey.isPressed || keyboard.downArrowKey.isPressed) vertical -= 1f;
+            if (keyboard.wKey.isPressed || keyboard.upArrowKey.isPressed) vertical += 1f;
 
             _moveInput = Vector2.ClampMagnitude(new Vector2(horizontal, vertical), 1f);
         }
 
         private void FixedUpdate()
         {
-            var force = new Vector3(_moveInput.x, 0f, _moveInput.y) * moveForce;
-            _rb.AddForce(force, ForceMode.Force);
+            if (_hasWon || _rb == null) return;
+
+            Vector3 desiredDir = new Vector3(_moveInput.x, 0f, _moveInput.y);
+
+            // Unity 6 使用 linearVelocity；舊版 Unity 可改用 _rb.velocity
+            Vector3 horizontalVel = new Vector3(_rb.linearVelocity.x, 0f, _rb.linearVelocity.z);
+
+            if (desiredDir.sqrMagnitude > 0.001f)
+            {
+                float currentMultiplier = 1f;
+
+                // 若球目前有速度，且輸入方向與速度方向呈鈍角（代表在轉向或煞車回推）
+                if (horizontalVel.sqrMagnitude > 0.05f)
+                {
+                    float alignment = Vector3.Dot(desiredDir.normalized, horizontalVel.normalized);
+                    if (alignment < 0f)
+                    {
+                        // alignment 越接近 -1 代表越是反向，額外給推力讓起步/轉向更順
+                        currentMultiplier += (-alignment) * turnAssist;
+                    }
+                }
+
+                _rb.AddForce(desiredDir * (moveForce * currentMultiplier), ForceMode.Acceleration);
+            }
+            else if (horizontalVel.sqrMagnitude > 0.001f && stopDamping > 0f)
+            {
+                // 沒有輸入時給予反向減速，避免過度滑行
+                Vector3 brakeForce = -horizontalVel * stopDamping;
+                _rb.AddForce(brakeForce, ForceMode.Acceleration);
+            }
         }
 
         private void OnTriggerEnter(Collider other)
         {
-            if (other.CompareTag("PickUp"))
+            if (_hasWon) return;
+            if (!other.CompareTag("PickUp")) return;
+
+            bool isYellow = IsYellowObject(other.gameObject);
+            other.gameObject.SetActive(false);
+
+            PlayCollectSound(isYellow);
+            AddScore(1);
+        }
+
+        private void PlayCollectSound(bool isYellow)
+        {
+            if (isYellow && yellowCubeClip != null)
             {
-                bool isYellow = IsYellowObject(other.gameObject);
+                PlayBallSound(yellowCubeClip);
+            }
+            else
+            {
+                PlayBallSound(collectClip);
+            }
+        }
 
-                other.gameObject.SetActive(false);
-                _score++;
-                ballAudioSource.PlayOneShot(collectClip);
+        private void AddScore(int amount)
+        {
+            _score += amount;
+            UpdateScoreUI();
 
-                if (isYellow && yellowCubeClip != null)
-                {
-                    PlayBallSound(yellowCubeClip);
-                }
-                else
-                {
-                    PlayBallSound(collectClip);
-                }
+            if (!_hasWon && _score >= targetScore)
+            {
+                HandleWin();
+            }
+        }
 
-                UpdateScoreText();
+        private void HandleWin()
+        {
+            _hasWon = true;
+            _moveInput = Vector2.zero;
+
+            if (_rb != null)
+            {
+                // Unity 6 使用 linearVelocity；舊版 Unity 可改用 _rb.velocity
+                _rb.linearVelocity = Vector3.zero;
+                _rb.angularVelocity = Vector3.zero;
+            }
+
+            if (winText != null)
+            {
+                winText.text = "You Win!";
+            }
+
+            PlayBallSound(winClip);
+        }
+
+        private void UpdateScoreUI()
+        {
+            if (scoreText != null)
+            {
+                scoreText.text = $"Score: {_score}";
             }
         }
 
         private bool IsYellowObject(GameObject obj)
         {
-            var renderer = obj.GetComponentInChildren<Renderer>();
-            if (renderer == null || renderer.sharedMaterial == null)
+            var targetRenderer = obj.GetComponentInChildren<Renderer>();
+            if (targetRenderer == null || targetRenderer.sharedMaterial == null)
             {
                 return false;
             }
 
-            var mat = renderer.sharedMaterial;
-            Color c = mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : mat.color;
+            var mat = targetRenderer.sharedMaterial;
+            Color color = mat.HasProperty("_BaseColor") ? mat.GetColor("_BaseColor") : mat.color;
 
-            return c.r > 0.65f && c.g > 0.65f && c.b < 0.35f;
+            return color.r > 0.65f && color.g > 0.65f && color.b < 0.35f;
         }
 
         private void PlayBallSound(AudioClip clip)
@@ -112,20 +191,6 @@ namespace _Project.Scripts.Runtime.Gameplay
             if (ballAudioSource != null && clip != null)
             {
                 ballAudioSource.PlayOneShot(clip);
-            }
-        }
-
-        private void UpdateScoreText()
-        {
-            if (scoreText != null)
-            {
-                scoreText.text = "Score: " + _score;
-            }
-        
-        
-            if (_score >= targetScore && winText != null)
-            {
-                winText.text = "You Win!";
             }
         }
     }
