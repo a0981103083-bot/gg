@@ -31,10 +31,21 @@ namespace _Project.Scripts.Runtime.Gameplay
         private Vector2 _moveInput;
         private int _score;
         private bool _hasWon;
+        private Vector3 _startPosition;
+        private Quaternion _startRotation;
+        private readonly System.Collections.Generic.List<GameObject> _allPickUps = new System.Collections.Generic.List<GameObject>();
 
         private void Awake()
         {
             _rb = GetComponent<Rigidbody>();
+            _startPosition = transform.position;
+            _startRotation = transform.rotation;
+
+            // 場景啟動時所有 PickUp 都是活著的，先記錄起來，Reset 時才能重新啟用
+            foreach (var go in GameObject.FindGameObjectsWithTag("PickUp"))
+            {
+                _allPickUps.Add(go);
+            }
 
             if (ballAudioSource == null)
             {
@@ -54,11 +65,23 @@ namespace _Project.Scripts.Runtime.Gameplay
             if (_hasWon)
             {
                 _moveInput = Vector2.zero;
-                return;
             }
 
             var keyboard = Keyboard.current;
             if (keyboard == null)
+            {
+                _moveInput = Vector2.zero;
+                return;
+            }
+
+            // 按 R 重新開始本關（隨時可用，含勝利後）
+            if (keyboard.rKey.wasPressedThisFrame)
+            {
+                ResetLevel();
+                return;
+            }
+
+            if (_hasWon)
             {
                 _moveInput = Vector2.zero;
                 return;
@@ -162,6 +185,42 @@ namespace _Project.Scripts.Runtime.Gameplay
             }
 
             PlayBallSound(winClip);
+        }
+
+        /// <summary>按 R 重新開始本關：球回起點、分數歸零、PickUp 全部復活、障礙物歸位。</summary>
+        private void ResetLevel()
+        {
+            _score = 0;
+            _hasWon = false;
+            _moveInput = Vector2.zero;
+
+            if (_rb != null)
+            {
+                _rb.linearVelocity = Vector3.zero;
+                _rb.angularVelocity = Vector3.zero;
+            }
+
+            transform.SetPositionAndRotation(_startPosition, _startRotation);
+
+            foreach (var pickUp in _allPickUps)
+            {
+                if (pickUp != null)
+                {
+                    pickUp.SetActive(true);
+                }
+            }
+
+            foreach (var mover in FindObjectsByType<ObstacleMover>(FindObjectsSortMode.None))
+            {
+                mover.ResetToStart();
+            }
+
+            if (winText != null)
+            {
+                winText.text = string.Empty;
+            }
+
+            UpdateScoreUI();
         }
 
         private void UpdateScoreUI()
